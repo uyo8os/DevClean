@@ -14,7 +14,7 @@
 
 ## 本地验证
 
-- Windows x64，Rust Stable 1.98.0 MSVC、Node.js 24.22.1、pnpm 11.25.0。已通过冻结安装、TypeScript、ESLint、生产打包、rustfmt、Clippy 和 Rust 测试。Vitest 8 项通过，Rust 默认 9 项通过，两个单独入口分别由隔离子进程和基准命令执行。
+- Windows x64，Rust Stable 1.98.0 MSVC、Node.js 24.22.1、pnpm 11.25.0。已通过冻结安装、TypeScript、ESLint、生产打包、rustfmt、Clippy 和 Rust 测试。Vitest 8 项通过，Rust 默认 10 项通过，两个单独入口分别由隔离子进程和基准命令执行。
 - 在便携版实际窗口检查首页与指定目录，测试专用中文空格路径下 110 个文件全部列入明细，出现两页结果，程序正常退出后写入便携目录的数据库与窗口配置。
 - 单次调试版内核基准，双线程扫描 10,000 个临时小文件，耗时 2,999 ms，约 3,334 文件/秒。该独立测试无 WebView，IPC 为 0。含样本生成与回收的进程工作集峰值采样为 8,757,248 字节，CPU 时间约 8.5 秒。不能外推到完整桌面端或全盘性能。
 
@@ -26,6 +26,6 @@
 
 ## 尚待验证
 
-- 未推送远程，GitHub 托管 Runner、Artifact 下载和 Release 发布未实跑。未安装或卸载本机 NSIS 包。未做 Windows 10 与 11 全版本、多屏 DPI、WebView2 缺失、拒绝访问及真实云同步的完整矩阵验证。
+- 首次远程 Windows CI 使用 Rust 1.101，发现原子更新接口弃用警告，已改用 compare_exchange 并补测任务状态转换。后续构建和 Artifact 以 [Windows CI 实际运行记录](https://github.com/uyo8os/DevClean/actions/workflows/ci.yml) 为准。尚未发布 Release。未安装或卸载本机 NSIS 包。未做 Windows 10 与 11 全版本、多屏 DPI、WebView2 缺失、拒绝访问及真实云同步的完整矩阵验证。
 - 当前识别基于支持的路径和本地环境，不能穷举所有版本与自定义配置。无网络盘、WSL 内部目录或无盘符挂载卷枚举。Codex 增长仅比较已有同范围记录。没有后台服务、计划扫描或持久化文件变更追踪。
 - 下一阶段为统一安全引擎、计划与预览。在安全测试通过前保持只读。完整分期见 ROADMAP.md。

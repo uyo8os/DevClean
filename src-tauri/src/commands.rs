@@ -126,18 +126,25 @@ pub async fn scan(
 }
 #[tauri::command]
 pub fn control(state: Shared<'_>, action: String) -> Result<(), String> {
-    state
-        .ctl
-        .flag
-        .fetch_update(SeqCst, SeqCst, |v| match (v, action.as_str()) {
-            (RUNNING, "pause") => Some(PAUSED),
-            (PAUSED, "resume") => Some(RUNNING),
-            (RUNNING | PAUSED, "cancel") => Some(CANCEL),
-            _ => None,
-        })
-        .map(|_| ())
-        .map_err(|_| "任务状态已变化".into())
+    transition(&state.ctl, &action)
 }
+
+fn transition(ctl: &Control, action: &str) -> Result<(), String> {
+    let mut current = ctl.flag.load(SeqCst);
+    loop {
+        let next = match (current, action) {
+            (RUNNING, "pause") => PAUSED,
+            (PAUSED, "resume") => RUNNING,
+            (RUNNING | PAUSED, "cancel") => CANCEL,
+            _ => return Err("任务状态已变化".into()),
+        };
+        match ctl.flag.compare_exchange(current, next, SeqCst, SeqCst) {
+            Ok(_) => return Ok(()),
+            Err(actual) => current = actual,
+        }
+    }
+}
+
 #[tauri::command]
 pub fn progress(state: Shared<'_>) -> scanner::Progress {
     state.ctl.progress.lock().unwrap().clone()
@@ -202,6 +209,22 @@ mod integration {
     use super::*;
     use std::{env, fs, process::Command};
     #[test]
+    fn scan_control_transitions() {
+        let ctl = Control::default();
+        assert!(transition(&ctl, "cancel").is_err());
+        ctl.flag.store(RUNNING, SeqCst);
+        assert!(transition(&ctl, "resume").is_err());
+        transition(&ctl, "pause").unwrap();
+        assert_eq!(ctl.flag.load(SeqCst), PAUSED);
+        assert!(transition(&ctl, "pause").is_err());
+        transition(&ctl, "resume").unwrap();
+        assert_eq!(ctl.flag.load(SeqCst), RUNNING);
+        transition(&ctl, "cancel").unwrap();
+        assert!(transition(&ctl, "resume").is_err());
+        assert_eq!(ctl.flag.load(SeqCst), CANCEL);
+    }
+
+    #[test]
     fn cancel_preserves_last_complete_scan() {
         let tmp = tempfile::tempdir().unwrap();
         let folder = tmp.path().to_str().unwrap().to_owned();
@@ -233,7 +256,7 @@ mod integration {
                 }
                 std::thread::sleep(std::time::Duration::from_millis(10));
             };
-            app.ctl.flag.store(CANCEL, SeqCst);
+            transition(&app.ctl, "cancel").unwrap();
             assert!(started);
             assert_eq!(scan.join().unwrap().err().as_deref(), Some("已取消扫描"));
         });
