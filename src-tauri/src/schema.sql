@@ -1,0 +1,13 @@
+CREATE TABLE schema_version(version INTEGER PRIMARY KEY);
+INSERT INTO schema_version VALUES(1);
+CREATE TABLE app_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL);
+CREATE TABLE scan_tasks(id INTEGER PRIMARY KEY,scope TEXT NOT NULL,started INTEGER DEFAULT(unixepoch()),status TEXT NOT NULL);
+CREATE TABLE scan_snapshots(id INTEGER PRIMARY KEY REFERENCES scan_tasks ON DELETE CASCADE,created INTEGER DEFAULT(unixepoch()),summary TEXT NOT NULL);
+CREATE INDEX snapshot_time ON scan_snapshots(created);
+CREATE TABLE scan_entries(snapshot INTEGER REFERENCES scan_snapshots ON DELETE CASCADE,category TEXT,bytes INTEGER,PRIMARY KEY(snapshot,category));
+CREATE TABLE cleanup_plans(id INTEGER PRIMARY KEY,created INTEGER,status TEXT);
+CREATE TABLE cleanup_history(id INTEGER PRIMARY KEY,created INTEGER,report TEXT);
+CREATE TABLE cleanup_history_items(history INTEGER REFERENCES cleanup_history ON DELETE CASCADE,item INTEGER,status TEXT,PRIMARY KEY(history,item));
+CREATE TABLE excluded_paths(path TEXT PRIMARY KEY);
+CREATE TABLE migration_tasks(id INTEGER PRIMARY KEY,status TEXT,checkpoint TEXT);
+PRAGMA user_version=1;
